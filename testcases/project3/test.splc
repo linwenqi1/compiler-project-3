@@ -1,0 +1,5 @@
+struct b {
+ char b;
+ struct b*ptr;
+ }; //'struct b'是completetype
+ struct b b2; //OK

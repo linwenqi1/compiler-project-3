@@ -18,6 +18,7 @@ globalDef
     : specifier Identifier LPAREN funcArgs RPAREN LBRACE statement* RBRACE
     | specifier varDec SEMI
     | specifier SEMI
+    | specifier Identifier LPAREN funcArgs RPAREN SEMI
     ;
 
 specifier

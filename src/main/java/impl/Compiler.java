@@ -2,6 +2,7 @@ package impl;
 
 import framework.AbstractCompiler;
 import framework.AbstractGrader;
+import framework.lang.Type;
 import framework.project3.Project3SemanticError;
 import generated.Splc.SplcBaseVisitor;
 import generated.Splc.SplcLexer;
@@ -11,6 +12,8 @@ import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class Compiler extends AbstractCompiler {
     public Compiler(AbstractGrader grader) {
@@ -24,34 +27,22 @@ public class Compiler extends AbstractCompiler {
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         SplcParser parser = new SplcParser(tokens);
 
-        // TODO: XXX
         SplcParser.ProgramContext program = parser.program();
+        SemanticVisitor visitor = new SemanticVisitor(grader);
+        visitor.visit(program);
+        Map<String, Type> globalVariables = visitor.getGlobalVariables();
+        Map<String, Type> globalFunctions = visitor.getGlobalFunctions();
 
-        new SplcBaseVisitor<Void>() {
-            // These are merely examples to show how to create and report a Semantic Error.
-            // The Alternative name (ExprID, VarDecBase, etc.) used here may not be the same as yours.
-            // So it's fine that this code won't compile. You are free to delete all of these code.
-            @Override
-            public Void visitExprID(SplcParser.ExprIDContext ctx) {
-                var ident = ctx.Identifier();
-                grader.reportSemanticError(Project3SemanticError.undeclaredUse(ident));
-                return null;
-            }
-
-            @Override
-            public Void visitVarDecBase(SplcParser.VarDecBaseContext ctx) {
-                var ident = ctx.Identifier();
-                grader.reportSemanticError(Project3SemanticError.redefinition(ident));
-                return null;
-            }
-        }.visit(program);
-
-        System.out.println("wow");
 
         grader.print("Variables:\n");
-
+        for (Map.Entry<String, Type> entry : globalVariables.entrySet()) {
+            grader.print(entry.getKey() + ": " + entry.getValue().fullPrint() + "\n");
+        }
         grader.print("\n");
 
         grader.print("Functions:\n");
+        for (Map.Entry<String, Type> entry : globalFunctions.entrySet()) {
+            grader.print(entry.getKey() + ": " + entry.getValue().fullPrint() + "\n");
+        }
     }
 }
