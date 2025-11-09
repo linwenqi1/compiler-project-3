@@ -145,10 +145,13 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
 
             globalFunctions.put(funcName, funcType);
 
-            // ... (继续处理函数体作用域和参数注册) ...
+            // 处理函数体作用域、参数注册，并遍历函数体语句以触发语义检查
             symbolTable.enterScope();
             registerFuncArgs(ctx.funcArgs());
-            // ...
+            // 遍历并访问函数体的每一条语句
+            for (SplcParser.StatementContext stmt : ctx.statement()) {
+                visit(stmt);
+            }
             symbolTable.exitScope();
             return null;
         }
