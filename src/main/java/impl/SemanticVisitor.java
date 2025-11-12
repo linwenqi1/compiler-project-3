@@ -452,35 +452,26 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
     private Type buildTypeFromVarDec(Type baseType, SplcParser.VarDecContext ctx) {
 
         if (ctx.Identifier() != null) {
-
             return baseType;
         }
 
         if (ctx.LPAREN() != null) {
-            // 2. 括号情况: ( varDec )
-            // 括号只改变优先级，不改变类型。
-            // 我们只需递归到括号内部的 varDec。
+            // 括号不改变类型，仅改变结合顺序
             return buildTypeFromVarDec(baseType, ctx.varDec());
         }
 
         if (ctx.STAR() != null) {
-            // 3. 指针情况: * varDec
-            // 首先，递归地为内部的 varDec 构建类型。
-            Type innerType = buildTypeFromVarDec(baseType, ctx.varDec());
-            // 然后，用 PointerType "包裹" 返回的类型。
-            return new PointerType(innerType);
+            // 指针修饰符：先把 baseType 提升为指针，再向内递归
+            return buildTypeFromVarDec(new PointerType(baseType), ctx.varDec());
         }
 
         if (ctx.LBRACK() != null) {
-            // 4. 数组情况: varDec [ Number ]
-            // 首先，递归地为内部的 varDec 构建类型。
-            Type innerType = buildTypeFromVarDec(baseType, ctx.varDec());
-            // 然后，用 ArrayType "包裹" 返回的类型。
+            // 数组修饰符：先把 baseType 提升为数组，再向内递归
             int length = Integer.parseInt(ctx.Number().getText());
-            return new ArrayType(innerType, length);
+            return buildTypeFromVarDec(new ArrayType(baseType, length), ctx.varDec());
         }
 
-        return null;
+        return baseType;
     }
 
     /**
