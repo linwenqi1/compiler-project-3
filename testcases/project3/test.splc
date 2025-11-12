@@ -1,4 +1,5 @@
-struct b b1;
-            struct b{
-            int a;
-        };
+int main();
+int main();
+int main(){
+
+}

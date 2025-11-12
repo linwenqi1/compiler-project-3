@@ -19,6 +19,7 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
     private final Map<String, Type> globalVariables;
     private final Map<String, Type> globalFunctions;
 
+    private final ArrayList<Pair<Type, TerminalNode>> TentativeDefinedSymbols;
     /**
      * 构造函数
      */
@@ -27,6 +28,7 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
         this.symbolTable = new SymbolTable();
         this.globalVariables = new LinkedHashMap<>();
         this.globalFunctions = new LinkedHashMap<>();
+        this.TentativeDefinedSymbols = new ArrayList<>();
     }
 
 
@@ -101,6 +103,14 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
         // 遍历所有的全局定义 (globalDef)
         super.visitProgram(ctx);
 
+        for(Pair pair: TentativeDefinedSymbols){
+            Type type = (Type)pair.first;
+            TerminalNode terminalNode = (TerminalNode) pair.second;
+            if (type instanceof StructureType && !((StructureType) type).isComplete()){
+                grader.reportSemanticError(Project3SemanticError.definitionIncomplete(terminalNode));
+            }
+        }
+
         // 退出全局作用域
         symbolTable.exitScope();
 
@@ -169,12 +179,18 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
             String varName = varIdNode.getText();
 
             // 2c. 检查 Error 3.4: Definition of incomplete type
+            boolean isTypeComplete = true;
             if (isTypeIncomplete(finalType)) {
-                grader.reportSemanticError(Project3SemanticError.definitionIncomplete(varIdNode));
+                if(isTentativeDefinition(finalType, varIdNode)){
+                    isTypeComplete = false;
+                }
+                else {
+                    grader.reportSemanticError(Project3SemanticError.definitionIncomplete(varIdNode));
+                }
             }
 
             // 2d. 检查 Error 3.2: Redefinition
-            Symbol symbol = new Symbol(varName, finalType,  true);
+            Symbol symbol = new Symbol(varName, finalType,  isTypeComplete);
             if (!symbolTable.putVarFunc(symbol)) {
                 grader.reportSemanticError(Project3SemanticError.redefinition(varIdNode));
             }
@@ -462,6 +478,26 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
         }
         if (type instanceof ArrayType) {
             return isTypeIncomplete(((ArrayType) type).getElementType());
+        }
+        if (type instanceof PointerType) {
+            Type referencedType = ((PointerType) type).getReferencedType();
+            if (referencedType instanceof PointerType) {
+                return false;
+            }
+            if (referencedType instanceof StructureType) {
+                return false;
+            }
+            if (referencedType instanceof ArrayType) {
+                return isTypeIncomplete(((ArrayType) referencedType).getElementType());
+            }
+        }
+        return false;
+    }
+
+    private boolean isTentativeDefinition(Type type, TerminalNode terminalNode) {
+        if (type instanceof StructureType) {
+            TentativeDefinedSymbols.add(new Pair(type, terminalNode));
+            return true;
         }
         return false;
     }
