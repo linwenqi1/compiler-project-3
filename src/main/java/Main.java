@@ -8,9 +8,13 @@ import java.io.InputStream;
 public class Main {
     public static void main(String[] args) throws IOException {
         {
-            InputStream input = new FileInputStream("testcases/project3/test.splc");
+            InputStream input = new FileInputStream("testcases/project3/ok_01.splc");
             AbstractGrader grader = new Grader(input, System.out);
             grader.run();
+//            struct b b1;
+//            struct b{
+//            int a;
+//        };
         }
     }
 }

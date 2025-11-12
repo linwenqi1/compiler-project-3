@@ -209,7 +209,7 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
         // 所有必要的逻辑（注册 tag）已在 `visit(ctx.specifier())`中处理完毕了。
         return null;
     }
-
+    private boolean isInsideStructDefinition = false;
     @Override
     public Type visitSpecifier(SplcParser.SpecifierContext ctx) {
         if (ctx.INT() != null) {
@@ -221,6 +221,19 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
         if (ctx.STRUCT() != null) {
             Token tagToken = ctx.Identifier().getSymbol();
             String tagName = tagToken.getText();
+
+            // "在一个完整结构体声明的成员列表中,重新对该tag进行完整结构体声明"
+            if (isInsideStructDefinition && ctx.LBRACE() != null) {
+                // 我们正在解析一个成员，并且这个成员本身是一个 *完整* 的结构体定义。
+                // 检查这个标签是否已经可见
+                Symbol existing = symbolTable.findTag(tagName);
+                if (existing != null) {
+                    grader.reportSemanticError(Project3SemanticError.redeclaration(ctx.Identifier()));
+                    return null;
+                }
+            }
+
+
             // 在 "tag" 命名空间中查找该结构体
             Symbol tagS = symbolTable.findTag(tagName);
             StructureType structType;
@@ -241,6 +254,8 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
                     grader.reportSemanticError(Project3SemanticError.redeclaration(ctx.Identifier()));
                     return structType;
                 }
+                boolean previousFlagState = isInsideStructDefinition;
+                isInsideStructDefinition = true; // <-- 进入结构体定义
 
                 List<StructureType.Member> members = new ArrayList<>();
                 Set<String> memberNames = new HashSet<>();
@@ -277,6 +292,8 @@ public class SemanticVisitor extends SplcBaseVisitor<Type> {
 
                     members.add(new StructureType.Member(finalType, name));
                 }
+                isInsideStructDefinition = previousFlagState; // <-- 退出结构体定义
+
                 structType.defineMembers(members);
             }
 
